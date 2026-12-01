@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>叩きたいフレーズを探す</title>
+<style>
+  :root{
+    --bg:#fbfbfc; --panel:#fff; --ink:#1f2730; --sub:#5a6672; --line:#d9dfe4; --edge:#8b96a0; --soft:#eef1f4; --stage:#12171c;
+    --p0:#b3273c; --p1:#1c659c; --font:'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',Meiryo,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;overflow-anchor:none;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.7;font-variant-numeric:tabular-nums;}
+  a{color:inherit;}
+  button{font:inherit;color:inherit;cursor:pointer;}
+  :focus-visible{outline:3px solid var(--p1);outline-offset:2px;}
+  [hidden]{display:none!important;}
+  h1,h2,h3,p,ul{margin:0;padding:0;}
+  h1,h2,h3{line-height:1.4;}
+  img,video{display:block;max-width:100%;}
+  svg{flex:none;}
+  .wrap{max-width:480px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
+  .wrap.wide{max-width:1120px;}
+  .ttl{word-break:keep-all;overflow-wrap:anywhere;}
+  .meta{font-size:13px;color:var(--sub);}
+  .txt{font-size:15px;word-break:auto-phrase;}
+  .heart{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;}
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;padding:8px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);font-size:16px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none;}
+  .btn.go{background:var(--ink);color:#fff;}
+  .fav{display:grid;place-items:center;flex:none;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;color:var(--sub);}
+  .fav .heart{width:27px;height:27px;}
+  .fav[aria-pressed=true]{color:var(--p0);}
+  .fav[aria-pressed=true] .heart{fill:currentColor;}
+  @media (hover:hover){.fav:hover{background:rgb(179 39 60/.1);color:var(--p0);}}
+  .block{margin-top:30px;}
+  .block>h2{font-size:20px;font-weight:900;margin-bottom:10px;}
+  .site{font-size:12px;font-weight:700;color:var(--sub);}
+  .head h1{font-size:clamp(25px,7.4vw,30px);font-weight:900;line-height:1.3;margin-top:2px;}
+  .head .txt{margin-top:4px;}
+  .favs{max-width:448px;margin:8px 0 24px;border:2px solid var(--p0);border-radius:14px;background:var(--panel);}
+  .favs h2{display:flex;align-items:center;gap:8px;padding:9px 14px;color:var(--p0);font-size:15px;font-weight:700;}
+  .favs h2 .heart{width:18px;height:18px;fill:currentColor;}
+  .favs ul{list-style:none;}
+  .favs li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:6px;border-top:1px solid var(--line);}
+  .favs a{display:block;padding:9px 14px 10px;text-decoration:none;}
+  .favs a span{display:block;}
+  .favs .ttl{font-size:15px;font-weight:700;line-height:1.4;}
+  .see{font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+  .kind{margin-top:22px;}
+  .kind>h2{position:sticky;top:0;z-index:2;margin:0 -16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:18px;font-weight:900;}
+  .kind>.txt{margin:8px 0 12px;font-size:14px;color:var(--sub);}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px;}
+  .card{display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:14px;background:var(--panel);overflow:hidden;}
+  .say{flex:1;padding:14px 16px 12px;}
+  .say h3{font-size:19px;font-weight:900;}
+  .say .txt{margin-top:4px;}
+  .screen{position:relative;aspect-ratio:4/5;background:#000;overflow:hidden;}
+  .poster{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0;border:0;background:#000;}
+  .poster img{width:100%;height:100%;object-fit:cover;}
+  .mini,.mini iframe,.mini>div{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;}
+  .watch{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:92%;min-height:48px;padding:0 20px;border-radius:24px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;}
+  .watch svg{width:17px;height:17px;}
+  .poster:focus-visible{outline-offset:-4px;outline-color:#fff;}
+  .acts{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 8px 12px 12px;}
+  .tofav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;min-height:48px;padding:0 20px;border:2px solid #fff;border-radius:26px;background:var(--p0);color:#fff;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgb(18 23 28/.35);}
+  .tofav .heart{width:18px;height:18px;fill:currentColor;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-6px 0 10px;}
+  .back{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--sub);text-decoration:none;}
+  .topbar .fav{margin-right:-12px;}
+  .name h1{font-size:23px;font-weight:900;}
+  .need{padding:10px 14px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:700;}
+  .need small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);}
+  .need ul{list-style:none;}
+  .rows{list-style:none;display:grid;gap:8px;}
+  .row{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;}
+  .row span{display:block;}
+  .row .ttl{font-size:15.5px;font-weight:700;line-height:1.45;}
+  .row .meta{font-size:12.5px;}
+  .row .txt{margin:3px 0;font-size:14px;line-height:1.6;}
+  .how .need{margin:12px 0 10px;}
+  .how .stage+.sheet{margin-top:12px;}
+  .stage{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--stage);color:#fff;border-radius:12px;overflow:hidden;}
+  .yt{--h:min(52vh,110vw,440px);height:var(--h);width:calc(var(--h)*9/16);background:#000;}
+  @supports (height:1svh){.yt{--h:min(52svh,110vw,440px);}}
+  .yt iframe,.yt>div{display:block;width:100%;height:100%;border:0;}
+  .pick{grid-column:1/-1;padding:10px;}
+  .pick .seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ctl{padding:10px;display:grid;gap:14px;align-content:center;}
+  .seg{display:grid;gap:4px;padding:4px;background:#252e37;border-radius:10px;}
+  .seg button{min-height:48px;padding:4px 2px;border:0;border-radius:7px;background:none;color:#d5dce2;font-size:13px;font-weight:700;line-height:1.3;}
+  .seg button span{display:block;font-size:12px;font-weight:500;}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--ink);}
+  .speed p{font-size:12px;color:#b9c3cc;margin-bottom:4px;}
+  .speed .seg button{min-height:44px;}
+  .sheet{min-width:0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;}
+  .sheet .bar{display:flex;align-items:center;gap:10px;min-height:44px;}
+  .sheet .bar p{flex:none;font-size:13px;font-weight:700;}
+  .units{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;}
+  .units button{min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;font-size:13.5px;font-weight:700;}
+  .units button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .paper{display:grid;grid-template-columns:minmax(0,1fr);margin-top:6px;}
+  .paper figure{grid-area:1/1;margin:0;visibility:hidden;}
+  .paper figure.on{visibility:visible;}
+  .score{position:relative;padding-bottom:12px;}
+  .score img{width:100%;height:auto;}
+  .ln{position:absolute;bottom:2px;height:6px;}
+  .c0{border-top:6px solid var(--p0);}
+  .c1{border-top:6px double var(--p1);}
+  .make{list-style:none;margin-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;}
+  .make li{display:grid;grid-template-columns:24px 66px minmax(0,1fr);gap:0 8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);}
+  .make li:last-child{border-bottom:0;padding-bottom:0;}
+  .make i,.base .mk i{display:block;flex:none;width:24px;height:6px;}
+  .make .at{color:var(--sub);font-size:13px;}
+  .make .hand{font-family:Verdana,var(--font);font-size:13px;letter-spacing:.04em;}
+  .make b{display:block;font-weight:700;}
+  .base .mk{display:flex;gap:7px;margin-bottom:6px;}
+  .bases{display:grid;gap:14px;margin-top:12px;}
+  .base{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .base h3{font-size:16.5px;font-weight:700;line-height:1.45;}
+  .base .cap{font-size:12px;color:var(--sub);}
+  .base img{width:100%;height:auto;margin:12px 0;}
+  .video-link{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;text-decoration:none;}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);}
+  footer a{display:inline-block;padding:10px 0;}
+  #player{border:0;padding:0;margin:auto;background:#12171c;color:#fff;border-radius:14px;overflow:hidden;
+    --ph:calc(100vh - 128px);width:min(calc(100vw - 24px),calc(var(--ph)*9/16),440px);max-width:none;max-height:none;}
+  @supports (height:100dvh){#player{--ph:calc(100dvh - 128px);}}
+  #player::backdrop{background:rgba(10,14,18,.78);}
+  #player .bar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;}
+  #player .ttl{flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #player button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#2b343d;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+  #player .frame{aspect-ratio:9/16;background:#000;}
+  #player iframe{display:block;width:100%;height:100%;border:0;}
+  #player .ext{display:block;padding:10px 14px;text-align:center;font-size:12.5px;color:#c9d1d8;}
+  html.player-open{overflow:hidden;}
+</style>
+</head>
+<body>
+<div class="wrap wide" id="wrap">
+  <main><div id="home"></div><div id="app" hidden></div></main>
+  <footer><a href="https://nukanoba.co.jp/projects/daisukeitoh_drums/library/">基礎練習用譜面の一覧</a></footer>
+</div>
+<button type="button" class="tofav" id="tofav" hidden></button>
+<dialog id="player" aria-labelledby="player-title">
+  <div class="bar"><div class="ttl" id="player-title"></div><button type="button" id="player-close">閉じる</button></div>
+  <div class="frame" id="player-frame"></div>
+  <a class="ext" id="player-ext" target="_blank" rel="noopener">YouTubeで開く</a>
+</dialog>
+<script>
+(function() {
+  var dlg = document.getElementById('player');
+  if (!dlg || !dlg.showModal) return;
+  var box = document.getElementById('player-frame'), ttl = document.getElementById('player-title');
+  var ext = document.getElementById('player-ext'), opener = null, byBack = false, waiting = false, next = null;
+  var isOurs = function() { return !!(history.state && history.state.player); };
+  if (isOurs()) history.replaceState(null, '');
+  function embedUrl(href) {
+    var u = new URL(href), base = 'https://www.youtube-nocookie.com/embed/';
+    if (!/(^|\.)youtube\.com$/.test(u.hostname)) return '';
+    var m = u.pathname.match(/^\/shorts\/([\w-]{11})\/?$/), list = u.searchParams.get('list');
+    if (m) return base + m[1] + '?autoplay=1&playsinline=1&rel=0';
+    if (u.pathname === '/playlist' && list) return base + 'videoseries?list=' + encodeURIComponent(list) + '&autoplay=1&playsinline=1&rel=0';
+    return '';
+  }
+  function open(a, src) {
+    opener = a;
+    ttl.textContent = a.dataset.title || a.textContent;
+    ext.href = a.href;
+    var f = document.createElement('iframe');
+    f.src = src;
+    f.title = ttl.textContent;
+    f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.replaceChildren(f);
+    document.documentElement.classList.add('player-open');
+    history.pushState({player: 1}, '');
+    dlg.showModal();
+  }
+  document.addEventListener('click', function(ev) {
+    var a = ev.target.closest ? ev.target.closest('a.video-link, #applied-playlist') : null;
+    if (!a || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var src = embedUrl(a.href);
+    if (!src) return;
+    ev.preventDefault();
+    if (waiting) next = [a, src]; else open(a, src);
+  });
+  document.getElementById('player-close').addEventListener('click', function() { dlg.close(); });
+  dlg.addEventListener('click', function(ev) { if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', function() {
+    box.replaceChildren();
+    document.documentElement.classList.remove('player-open');
+    if (opener) opener.focus({preventScroll: true});
+    if (!byBack && isOurs()) { waiting = true; history.back(); }
+    byBack = false;
+  });
+  window.addEventListener('popstate', function() {
+    if (waiting) {
+      waiting = false;
+      if (next) { var n = next; next = null; open(n[0], n[1]); }
+    } else if (dlg.open && !isOurs()) {
+      byBack = true;
+      dlg.close();
+    }
+  });
+})();
+</script>
+<script>
+(function() {
+  var DATA = {"phrases":[{"id":"f111","video":"VwJlDFBA2os","title":"スネアの6連符が|3拍続くフィルイン","kitBpm":116,"padBpm":58,"seg":{"pad":[4.1,13.8],"kit":[13.8,34.72]},"bases":["PAS08_01_six_stroke_roll","PAS08_02_six_stroke_roll_reverse","PAS08_03_six_stroke_roll_combo"],"parts":["PAS08_01_six_stroke_roll","PAS08_02_six_stroke_roll_reverse"],"units":[{"sheet":0,"from":13.8,"jump":13.8},{"sheet":0,"from":16.262,"jump":20.408},{"sheet":1,"from":24.552,"jump":28.698}],"sheets":[{"spans":[[0.1088,0.2093,0],[0.3412,0.428,1]],"rows":[["1拍目","RllrrL",0],["2・3拍目","rrLRll ×2",1],["4拍目","RLR",null]]},{"spans":[[0.1088,0.2093,0],[0.3412,0.428,1]],"rows":[["1拍目","RllrrL",0],["2・3拍目","rrLRll ×2",1],["4拍目","RLR",null]]},{"spans":[[0.1088,0.2093,0],[0.3412,0.428,1]],"rows":[["1拍目","RllrrL",0],["2・3拍目","rrLRll ×2",1],["4拍目","RLR",null]]}],"sheetSize":[1600,311],"unit":"フィルイン","genre":"4拍フィルイン","text":"6連符のアクセントの位置が、途中で変わります。最後はスネアからフロアへ移ります。","clip":[26.58,34.72],"sec":8.1},{"id":"f116","video":"TqB14J1efBs","title":"ライドとスネアで叩く|BPM146のリズム","kitBpm":146,"padBpm":73,"seg":{"pad":[2.46,10.26],"kit":[10.26,24.33]},"bases":["DDL00_04_inward_paradiddle"],"parts":["DDL00_04_inward_paradiddle"],"units":[{"sheet":0,"from":10.26,"jump":10.4},{"sheet":0,"from":12.046,"jump":12.07},{"sheet":0,"from":13.716,"jump":13.716},{"sheet":0,"from":15.336,"jump":15.336},{"sheet":0,"from":16.976,"jump":16.99},{"sheet":0,"from":18.636,"jump":18.636},{"sheet":0,"from":20.276,"jump":20.276},{"sheet":1,"from":21.916,"jump":21.916}],"sheets":[{"spans":[[0.1322,0.8148,0]],"rows":[["1〜4拍目","RllR lrrL rllr Lrrl",0]]},{"spans":[[0.1322,0.6092,0]],"rows":[["1〜3拍目","RllR lrrL rllR",0],["4拍目","lR",null]]},{"spans":[[0.1322,0.8148,0]],"rows":[["1〜4拍目","RllR lrrL rllr Lrrl",0]]}],"sheetSize":[1566,368],"unit":"小節","genre":"リズムパターン","text":"右手のライドと左手のスネアで叩きます。最後はタムとフロアの音が入ります。","clip":[16.94,24.33],"sec":7.4},{"id":"f112","video":"wrw0ztrr5sk","title":"ハーフタイムシャッフルに|入れるフィルイン","kitBpm":64,"padBpm":64,"seg":{"pad":[4.04,11.81],"kit":[11.81,30.36]},"bases":["SXT00_01_sextuplet_01"],"parts":["SXT00_01_sextuplet_01"],"units":[{"sheet":0,"from":11.81,"jump":11.81},{"sheet":0,"from":13.38,"jump":13.392},{"sheet":1,"from":20.884,"jump":20.895}],"sheets":[{"spans":[[0.5088,0.3787,0]],"rows":[["4拍目","RllRll",0]]},{"spans":[[0.5108,0.3787,0]],"rows":[["4拍目","RllRll",0]]},{"spans":[[0.1429,0.7182,0]],"rows":[["1拍目","RllRll",0]]}],"sheetSize":[1022,398],"unit":"フィルイン","genre":"1拍フィルイン","text":"リズムの4拍目に、6連符が1拍だけ入ります。途中の1音で、右手がタムやフロアに移ります。","clip":[17.1,30.36],"sec":13.3},{"id":"f107","video":"QhIBAGaQ9I0","title":"タムで始まり|フロアで締めるフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[4.18,11.73],"kit":[11.73,30.89]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[{"sheet":0,"from":11.73,"jump":11.73},{"sheet":0,"from":12.879,"jump":16.868},{"sheet":0,"from":20.866,"jump":24.865}],"sheets":[{"spans":[[0.4023,0.3579,0]],"rows":[["3拍目","RllrrL",0],["4拍目","R",null]]},{"spans":[[0.1379,0.4873,0]],"rows":[["1拍目","RllrrL",0],["2拍目","R",null]]}],"sheetSize":[1059,363],"unit":"フィルイン","genre":"2拍フィルイン","text":"6連符の最初と最後の音をタムで叩きます。次の拍で、フロアの音が1つ鳴ります。","clip":[22.82,30.89],"sec":8.1},{"id":"f109","video":"UNSJ5-SgTUg","title":"シンバルとキックが|3拍続くフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[4.03,8.37],"kit":[8.37,28.48]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[{"sheet":0,"from":8.37,"jump":8.37},{"sheet":1,"from":10.51,"jump":14.489},{"sheet":2,"from":18.491,"jump":22.501}],"sheets":[{"spans":[[0.1088,0.6656,0]],"rows":[["1〜3拍目","RllrrL ×3",0],["4拍目","RLR",null]]},{"spans":[[0.1088,0.8554,0]],"rows":[["1〜4拍目","RllrrL ×4",0]]},{"spans":[[0.1088,0.6656,0]],"rows":[["1〜3拍目","RllrrL ×3",0],["4拍目","RLRL",null]]},{"spans":[[0.0768,0.3912,0]],"rows":[["1拍目","RllrrL",0]]}],"sheetSize":[1600,327],"unit":"フィルイン","genre":"4拍フィルイン","text":"1〜3拍目の最初に、シンバルとキックが一緒に鳴ります。4拍目はスネアからタム、フロアへ移ります。","clip":[20.45,28.48],"sec":8.0},{"id":"f115","video":"DkA8L7RimvE","title":"ハイハットとスネアを|叩き分けるリズム","kitBpm":90,"padBpm":90,"seg":{"pad":[3.37,15.54],"kit":[15.54,37.74]},"bases":["DDL00_04_inward_paradiddle"],"parts":["DDL00_04_inward_paradiddle"],"units":[{"sheet":0,"from":15.54,"jump":15.736},{"sheet":0,"from":18.4,"jump":18.4},{"sheet":0,"from":21.064,"jump":21.064},{"sheet":1,"from":23.728,"jump":23.728},{"sheet":0,"from":26.392,"jump":26.392},{"sheet":2,"from":29.056,"jump":29.056},{"sheet":0,"from":31.72,"jump":31.72},{"sheet":3,"from":34.384,"jump":34.384}],"sheets":[{"spans":[[0.1322,0.8148,0]],"rows":[["1〜4拍目","RllR lrrL rllr Lrrl",0]]},{"spans":[[0.1322,0.6098,0]],"rows":[["1〜3拍目","RllR lrrL rllR",0],["4拍目","llRl",null]]},{"spans":[[0.1322,0.8148,0]],"rows":[["1〜4拍目","RllR lrrL rllr Lrrl",0]]},{"spans":[[0.1322,0.6092,0]],"rows":[["1〜3拍目","RllR lrrL rllR",0],["4拍目","llR",null]]},{"spans":[[0.1322,0.8148,0]],"rows":[["1〜4拍目","RllR lrrL rllr Lrrl",0]]}],"sheetSize":[1566,416],"unit":"小節","genre":"リズムパターン","text":"右手のハイハットと左手のスネアで叩きます。途中でオープンハイハットが入り、最後はタムとフロアへ移ります。","clip":[26.34,37.74],"sec":11.4},{"id":"f106","video":"92D-albFj_Y","title":"さりげなく入れられる|短いフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[3.0,11.1],"kit":[11.1,28.8]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[],"genre":"1拍フィルイン","text":"スネアだけで叩きます。リズムの4拍目に、1拍だけ入れています。","clip":[21.8,28.8],"sec":7.0},{"id":"f108","video":"iu8mF7CD-0Y","title":"ハイハットとキックが|一緒に鳴るフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[3.7,10.01],"kit":[10.01,28.86]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[{"sheet":0,"from":10.01,"jump":10.01},{"sheet":1,"from":11.157,"jump":16.185},{"sheet":1,"from":19.191,"jump":23.188}],"sheets":[{"spans":[[0.1115,0.8236,0]],"rows":[["1・2拍目","RllrrL ×2",0]]},{"spans":[[0.1115,0.8236,0]],"rows":[["1・2拍目","RllrrL ×2",0]]},{"spans":[[0.1115,0.8236,0]],"rows":[["1・2拍目","RllrrL ×2",0]]}],"sheetSize":[1310,416],"unit":"フィルイン","genre":"2拍フィルイン","text":"6連符の最初の音で、オープンハイハットとキックが鳴ります。残りの音はスネアで叩き、これを2拍続けます。","clip":[21.13,28.86],"sec":7.7},{"id":"f114","video":"p7lFa_ESAkA","title":"3拍の6連符から|タムとフロアへ移るフィルイン","kitBpm":100,"padBpm":50,"seg":{"pad":[3.48,14.18],"kit":[14.18,36.77]},"bases":["SXT00_01_sextuplet_01","SXT00_03_sextuplet_02","SXT00_02_sextuplet_01_02"],"parts":["SXT00_01_sextuplet_01","SXT00_03_sextuplet_02"],"units":[{"sheet":0,"from":14.18,"jump":14.18},{"sheet":1,"from":16.736,"jump":21.554},{"sheet":1,"from":26.366,"jump":31.174}],"sheets":[{"spans":[[0.1088,0.204,0],[0.3412,0.4332,1]],"rows":[["1拍目","RllRll",0],["2・3拍目","rrLrrL ×2",1],["4拍目","RLR",null]]},{"spans":[[0.1088,0.204,0],[0.3412,0.4332,1]],"rows":[["1拍目","RllRll",0],["2・3拍目","rrLrrL ×2",1],["4拍目","RLRL",null]]},{"spans":[[0.1088,0.2061,0],[0.3433,0.438,1]],"rows":[["1拍目","RllRll",0],["2・3拍目","rrLrrL ×2",1],["4拍目","R",null]]}],"sheetSize":[1600,311],"unit":"フィルイン","genre":"4拍フィルイン","text":"1拍目の6連符の途中に、フロアの音が1つ入ります。4拍目はスネアからタム、フロアへ移ります。","clip":[28.72,36.77],"sec":8.1},{"id":"f119","video":"PbzV0Rp3AkA","title":"ライドとスネアで叩く|6連符のリズム","kitBpm":70,"padBpm":70,"seg":{"pad":[3.95,18.55],"kit":[18.55,46.62]},"bases":["PAS17_01_double_paradiddle"],"parts":["PAS17_01_double_paradiddle"],"units":[{"sheet":0,"from":18.55,"jump":18.698},{"sheet":0,"from":22.126,"jump":22.14},{"sheet":0,"from":25.568,"jump":25.568},{"sheet":1,"from":28.992,"jump":28.992},{"sheet":2,"from":32.417,"jump":32.417},{"sheet":3,"from":35.844,"jump":35.844},{"sheet":2,"from":39.269,"jump":39.288},{"sheet":4,"from":42.716,"jump":42.716}],"sheets":[{"spans":[[0.1088,0.8507,0]],"rows":[["1〜4拍目","Rlrlrr Lrlrll Rlrlrr Lrlrll",0]]},{"spans":[[0.1088,0.8507,0]],"rows":[["1〜4拍目","Rlrlrr Lrlrll Rlrlrr Lrlrll",0]]},{"spans":[[0.1088,0.8507,0]],"rows":[["1〜4拍目","Rlrlrr Lrlrll Rlrlrr Lrlrll",0]]},{"spans":[[0.1088,0.8554,0]],"rows":[["1〜4拍目","Rlrlrr Lrlrll Rlrlrr LrlrlL",0]]},{"spans":[[0.1088,0.6262,0]],"rows":[["1〜3拍目","Rlrlrr Lrlrll Rlrlrr",0],["4拍目","Lrlrlrl",null]]},{"spans":[[0.0768,0.562,0]],"rows":[["1・2拍目","Rlrlrr Lrlrll",0]]}],"sheetSize":[1600,335],"unit":"小節","genre":"リズムパターン","text":"右手のライドと左手のスネアで、6連符を叩きます。最後はタムとフロアへ移ります。","clip":[32.37,46.62],"sec":14.3},{"id":"f113","video":"NKPZjGOjACs","title":"フロアの音が|1つだけ入るフィルイン","kitBpm":80,"padBpm":40,"seg":{"pad":[2.69,15.89],"kit":[15.89,42.26]},"bases":["SXT00_01_sextuplet_01","SXT00_03_sextuplet_02","SXT00_02_sextuplet_01_02"],"parts":["SXT00_01_sextuplet_01","SXT00_03_sextuplet_02"],"units":[{"sheet":0,"from":15.89,"jump":15.89},{"sheet":0,"from":17.537,"jump":23.538},{"sheet":0,"from":29.556,"jump":35.525}],"sheets":[{"spans":[[0.316,0.2959,0],[0.6528,0.2967,1]],"rows":[["3拍目","RllRll",0],["4拍目","rrLrrL",1]]},{"spans":[[0.1086,0.3725,0],[0.5368,0.374,1]],"rows":[["1拍目","RllRll",0],["2拍目","rrLrrL",1]]}],"sheetSize":[1345,370],"unit":"フィルイン","genre":"2拍フィルイン","text":"スネアの6連符が2拍続きます。その途中で1回だけ、右手がフロアに移ります。","clip":[32.47,42.26],"sec":9.8},{"id":"f118","video":"ur8kDbAy27I","title":"フロアのあとに|キックが入るフィルイン","kitBpm":100,"padBpm":50,"seg":{"pad":[2.85,13.75],"kit":[13.75,35.85]},"bases":["PAS06_04_16th_double_2nd"],"parts":["PAS06_04_16th_double_2nd"],"units":[{"sheet":0,"from":13.75,"jump":13.75},{"sheet":1,"from":16.298,"jump":21.085},{"sheet":2,"from":25.881,"jump":30.686}],"sheets":[{"spans":[[0.127,0.1969,0]],"rows":[["1拍目","RllRL",0],["2〜4拍目","RLRL ×3",null]]},{"spans":[[0.127,0.1969,0]],"rows":[["1拍目","RllRL",0],["2〜4拍目","RLRL ×3",null]]},{"spans":[[0.127,0.1951,0]],"rows":[["1拍目","RllRL",0],["2〜4拍目","RLRL RLR キック rLRL",null]]},{"spans":[[0.127,0.1969,0]],"rows":[["1拍目","RllRL",0],["2〜4拍目","RLRL ×3",null]]}],"sheetSize":[1600,341],"unit":"フィルイン","genre":"4拍フィルイン","text":"3拍目は、スネア、タム、フロア、キックの順に鳴ります。4拍目はスネアのフラムで始まります。","clip":[28.24,35.85],"sec":7.6},{"id":"f110","video":"vrCC3sXbBY0","title":"スネアの6連符から|フロアで締めるフィルイン","kitBpm":116,"padBpm":58,"seg":{"pad":[2.5,10.7],"kit":[10.7,29.25]},"bases":["PAS08_02_six_stroke_roll_reverse"],"parts":["PAS08_02_six_stroke_roll_reverse"],"units":[{"sheet":0,"from":10.7,"jump":10.7},{"sheet":0,"from":11.892,"jump":16.018},{"sheet":0,"from":20.142,"jump":24.268}],"sheets":[{"spans":[[0.3461,0.3037,0]],"rows":[["3拍目","rrLRll",0],["4拍目","RLR",null]]},{"spans":[[0.1254,0.3868,0]],"rows":[["1拍目","rrLRll",0],["2拍目","RLR",null]]}],"sheetSize":[1228,370],"unit":"フィルイン","genre":"2拍フィルイン","text":"スネアで6連符を叩いたあと、次の拍の最後の音だけがフロアに移ります。","clip":[22.16,29.25],"sec":7.1},{"id":"f117","video":"lZXT9qyPuZw","title":"スネアからタム、フロアへ|1音ずつ移るフィルイン","kitBpm":100,"padBpm":50,"seg":{"pad":[3.22,13.92],"kit":[13.92,35.36]},"bases":["PAS06_04_16th_double_2nd"],"parts":["PAS06_04_16th_double_2nd"],"units":[{"sheet":0,"from":13.92,"jump":13.92},{"sheet":1,"from":15.271,"jump":20.092},{"sheet":1,"from":24.896,"jump":29.687}],"sheets":[{"spans":[[0.3601,0.2781,0]],"rows":[["3拍目","RllRL",0],["4拍目","RLRL",null]]},{"spans":[[0.3601,0.2781,0]],"rows":[["3拍目","RllRL",0],["4拍目","RLR",null]]},{"spans":[[0.1234,0.3508,0]],"rows":[["1拍目","RllRL",0],["2拍目","RLRL",null]]}],"sheetSize":[1183,354],"unit":"フィルイン","genre":"2拍フィルイン","text":"最初の拍には、左手の速い2打が入ります。次の拍で、スネア、タム、フロアが1音ずつ鳴ります。","clip":[27.23,35.36],"sec":8.1},{"id":"f105","video":"0i3iGTwIrsA","title":"同じ形の繰り返しで|できるフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[2.65,11.74],"kit":[11.74,28.47]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[],"genre":"4拍フィルイン","text":"4拍のフレーズを、リズムの最後に入れています。","clip":[21.82,28.47],"sec":6.7},{"id":"f104","video":"t9KAA-vG2ng","title":"シンプルな基礎練で|作るフィルイン","kitBpm":120,"padBpm":60,"seg":{"pad":[2.89,11.47],"kit":[11.47,29.92]},"bases":["PAS08_01_six_stroke_roll"],"parts":["PAS08_01_six_stroke_roll"],"units":[],"genre":"2拍フィルイン","text":"フィルインがいつも同じ形になる人に見てほしい、2拍のフレーズです。","clip":[23.03,29.92],"sec":6.9}],"bases":{"PAS08_01_six_stroke_roll":{"name":"6ストロークロール","caption":"PAS #8 Six Stroke Roll","size":[1200,191],"videos":[["","https://www.youtube.com/shorts/_8WxZr2gp7k"]]},"PAS08_02_six_stroke_roll_reverse":{"name":"リバース6ストロークロール","caption":"PAS #8 application","size":[1200,220],"videos":[["","https://www.youtube.com/shorts/XLHpNiHwDfs"]]},"PAS08_03_six_stroke_roll_combo":{"name":"6ストロークロール＋リバース 組み合わせ","caption":"PAS #8 application","size":[1200,220],"videos":[["","https://www.youtube.com/shorts/YmdXFKTHBlA"]]},"DDL00_04_inward_paradiddle":{"name":"インワードパラディドル","caption":"Diddle application","size":[1200,207],"videos":[["","https://www.youtube.com/shorts/jcXdMTp3laE"]]},"SXT00_01_sextuplet_01":{"name":"6連符①","caption":"","size":[1200,221],"videos":[["","https://www.youtube.com/shorts/2afSS8zMtyg"]]},"SXT00_03_sextuplet_02":{"name":"6連符②","caption":"","size":[1200,212],"videos":[["","https://www.youtube.com/shorts/WqdLwfSFjZA"]]},"SXT00_02_sextuplet_01_02":{"name":"6連符①＋②","caption":"","size":[1200,221],"videos":[["","https://www.youtube.com/shorts/7stMZWiJX48"]]},"PAS17_01_double_paradiddle":{"name":"ダブルパラディドル","caption":"PAS #17 Double Paradiddle","size":[1200,192],"videos":[["","https://www.youtube.com/shorts/JSSnvK5sCQ0"]]},"PAS06_04_16th_double_2nd":{"name":"16分 2打目ダブル","caption":"PAS #6 application","size":[1200,180],"videos":[["","https://www.youtube.com/shorts/mCHHvjHZYDI"]]}}};
+  var $ = function(id) { return document.getElementById(id); };
+  var home = $('home'), app = $('app'), P = {}, BASES = DATA.bases;
+  DATA.phrases.forEach(function(p) { P[p.id] = p; });
+  var GENRES = [
+    ['1拍フィルイン', 'リズムの最後の1拍に入れるフレーズです。'],
+    ['2拍フィルイン', '2拍を使うフレーズです。'],
+    ['4拍フィルイン', '1小節を使うフレーズです。'],
+    ['リズムパターン', '繰り返して叩くリズムです。']];
+  var view = 'kit', rate = 1, unit = 0, current = null;
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17L21 12z"/></svg>';
+  var HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function ttl(p) { return esc(p.title).replace(/\|/g, '<wbr>'); }
+  function plain(p) { return p.title.replace(/\|/g, ''); }
+  function meta(p) { return p.genre + '　BPM' + p.kitBpm; }
+  function sec(p) { return Math.round(p.sec) + '秒'; }
+  var kept = [], favsInView = false;
+  try { kept = (JSON.parse(localStorage.getItem('favs')) || []).filter(function(x) { return P[x]; }); } catch (e) {}
+  function isFav(p) { return kept.indexOf(p.id) >= 0; }
+  var listed = kept.slice();
+  function favBtn(p, inList) {
+    return '<button type="button" class="fav" data-fav="' + p.id + '"' + (inList ? ' data-list' : '') + ' aria-pressed="' + isFav(p) + '" aria-label="' + esc(plain(p)) + 'をお気に入りに入れる">' + HEART + '</button>';
+  }
+  function flip(p, inList) {
+    var at = mark(), off = isFav(p);
+    if (!off && listed.indexOf(p.id) < 0) listed = [p.id].concat(listed);
+    if (off && !inList) listed = listed.filter(function(x) { return x !== p.id; });
+    kept = listed.filter(function(x) { return x === p.id ? !off : kept.indexOf(x) >= 0; });
+    try { localStorage.setItem('favs', JSON.stringify(kept)); } catch (e) {}
+    document.querySelectorAll('[data-fav="' + p.id + '"]').forEach(function(b) { b.setAttribute('aria-pressed', !off); });
+    if (inList) return toFav();
+    favs();
+    if (at.el) restore(at);
+  }
+  function favs() {
+    $('favs').innerHTML = listed.length ? '<section class="favs" aria-label="お気に入り"><h2>' + HEART + 'お気に入り</h2><ul>' + listed.slice().reverse().map(function(x) {
+      return '<li><a href="#' + x + '"><span class="ttl">' + ttl(P[x]) + '</span><span class="see">練習方法を見る</span></a>' + favBtn(P[x], true) + '</li>';
+    }).join('') + '</ul></section>' : '';
+    toFav();
+  }
+  function toFav() {
+    $('tofav').hidden = !!current || !kept.length || favsInView;
+    $('tofav').innerHTML = HEART + 'お気に入りを見る（' + kept.length + '）';
+  }
+  function card(p) {
+    return '<article class="card"><div class="say"><h3 class="ttl">' + ttl(p) + '</h3><p class="meta">BPM' + p.kitBpm + '</p><p class="txt">' + esc(p.text) + '</p></div>' +
+      '<div class="screen"><button type="button" class="poster" data-play="' + p.id + '"><img src="posters/' + p.id + '.jpg" alt="" loading="lazy" decoding="async"><span class="watch"></span></button></div>' +
+      '<div class="acts"><a class="btn go" href="#' + p.id + '" aria-label="' + esc(plain(p)) + 'の練習方法を見る">練習方法を見る</a>' + favBtn(p) + '</div></article>';
+  }
+  function build() {
+    home.innerHTML = '<p class="site">伊藤大助のドラム・リズム相談室</p><div id="favs"></div>' +
+      '<header class="head"><h1 class="ttl">叩きたい<wbr>フレーズを探す</h1><p class="txt">フレーズごとに、叩けるようになるための基礎練が分かります。</p></header>' +
+      GENRES.map(function(g) {
+        return '<section class="kind"><h2>' + g[0] + '</h2><p class="txt">' + g[1] + '</p><div class="cards">' +
+          DATA.phrases.filter(function(p) { return p.genre === g[0]; }).map(card).join('') + '</div></section>';
+      }).join('');
+    home.querySelectorAll('.poster').forEach(function(b) { label(b, '演奏を見る'); });
+    favs();
+    new IntersectionObserver(function(list) {
+      favsInView = list[list.length - 1].isIntersecting;
+      toFav();
+    }).observe($('favs'));
+  }
+  var mini = null, miniReady = false, miniTimer = 0, btn = null;
+  var away = new IntersectionObserver(function(list) {
+    if (miniReady && !list[list.length - 1].isIntersecting) mini.pauseVideo();
+  });
+  function label(b, word) {
+    var p = P[b.dataset.play];
+    b.querySelector('.watch').innerHTML = (word === '読み込み中' ? '' : PLAY) + word + (word === '演奏を見る' ? '（' + sec(p) + '）' : '');
+    b.setAttribute('aria-label', plain(p) + '　' + word);
+  }
+  function tap(b) {
+    if (btn === b) return;
+    quiet();
+    var p = P[b.dataset.play], box = document.createElement('div');
+    btn = b;
+    label(b, '読み込み中');
+    box.className = 'mini';
+    box.appendChild(document.createElement('div'));
+    b.parentNode.appendChild(box);
+    away.observe(b.parentNode);
+    function fail() { if (btn === b) quiet('読み込めませんでした。再試行'); }
+    loadApi(function() {
+      if (btn !== b) return;
+      var me = mini = new YT.Player(box.firstChild, {
+        host: 'https://www.youtube-nocookie.com', videoId: p.video, width: '100%', height: '100%',
+        playerVars: {playsinline: 1, rel: 0, start: Math.floor(p.clip[0]), end: Math.ceil(p.clip[1]), origin: location.origin},
+        events: {
+          onReady: function() {
+            if (me !== mini) return;
+            miniReady = true;
+            me.getIframe().title = plain(p) + 'の動画';
+            b.hidden = true;
+            me.seekTo(p.clip[0], true);
+            me.playVideo();
+            miniTimer = setInterval(function() {
+              if (me.getPlayerState() === YT.PlayerState.ENDED || me.getCurrentTime() > p.clip[1] - .12) quiet('もう一度見る');
+            }, 100);
+          },
+          onError: function() { if (me === mini) fail(); }
+        }
+      });
+    }, fail);
+  }
+  function quiet(word) {
+    clearInterval(miniTimer);
+    if (!btn) return;
+    var b = btn, m = mini;
+    mini = btn = null; miniReady = false; waiting = null;
+    away.unobserve(b.parentNode);
+    if (m && m.destroy) { try { m.destroy(); } catch (e) {} }
+    b.parentNode.querySelector('.mini').remove();
+    b.hidden = false;
+    label(b, word || '演奏を見る');
+  }
+  function need(p) {
+    return '<div class="need"><small>練習する基礎練</small><ul>' + p.bases.map(function(b) { return '<li>' + esc(BASES[b].name) + '</li>'; }).join('') + '</ul></div>';
+  }
+  function rows(list) {
+    return '<ul class="rows">' + list.map(function(q) {
+      return '<li><a class="row" href="#' + q.id + '"><span class="ttl">' + ttl(q) + '</span><span class="meta">' + meta(q) + '</span><span class="txt">' + esc(q.text) + '</span><span class="see">練習方法を見る</span></a></li>';
+    }).join('') + '</ul>';
+  }
+  function marks(list) {
+    return list.map(function(s) {
+      return '<i class="ln c' + s[2] + '" style="left:' + s[0] * 100 + '%;width:' + s[1] * 100 + '%"></i>';
+    }).join('');
+  }
+  function sheetHtml(p) {
+    if (!p.units.length) return '';
+    var last = p.sheets.length - 1, bars = p.unit === '小節';
+    return '<section class="sheet" aria-label="演奏に合う譜面"><div class="bar" id="kitbar"><p>' + p.unit + '</p><div class="units">' +
+      p.units.map(function(u, i) {
+        return '<button type="button" data-unit="' + i + '" aria-pressed="false"' + (bars ? ' aria-label="' + (i + 1) + '小節目"' : '') + '>' + (i + 1) + (bars ? '' : '回目') + '</button>';
+      }).join('') + '</div></div><div class="bar" id="padbar" hidden><p>練習パッド</p></div><div class="paper">' +
+      p.sheets.map(function(sh, i) {
+        var s = sh.spans;
+        return '<figure data-sheet="' + i + '"><div class="score"><img width="' + p.sheetSize[0] + '" height="' + p.sheetSize[1] + '" src="scores/' + p.id + '_' + i + '.png" alt="' +
+          (i === last ? '練習パッドの手順の譜面' : 'ドラムセットの譜面') + '">' + marks(s) + '</div><ul class="make">' + sh.rows.map(function(r) {
+          return '<li>' + (r[2] === null ? '<span></span>' : '<i class="c' + r[2] + '"></i>') + '<span class="at">' + r[0] + '</span><span>' +
+            (r[2] === null ? '' : '<b>' + esc(BASES[p.parts[r[2]]].name) + '</b>') + '<span class="hand">' + esc(r[1]) + '</span></span></li>';
+        }).join('') + '</ul></figure>';
+      }).join('') + '</div></section>';
+  }
+  function showSheet() {
+    var p = current;
+    if (!p || !p.units.length) return;
+    var pad = view === 'pad', n = pad ? p.sheets.length - 1 : p.units[unit].sheet;
+    app.querySelectorAll('[data-sheet]').forEach(function(el) { el.classList.toggle('on', +el.dataset.sheet === n); });
+    app.querySelectorAll('[data-unit]').forEach(function(el) { el.setAttribute('aria-pressed', +el.dataset.unit === unit); });
+    document.getElementById('kitbar').hidden = pad;
+    document.getElementById('padbar').hidden = !pad;
+  }
+  function unitAt(p, t) {
+    var n = 0;
+    p.units.forEach(function(u, i) { if (t >= u.from) n = i; });
+    return n;
+  }
+  function baseCard(p, stem) {
+    var b = BASES[stem], i = p.parts.indexOf(stem), mk = i >= 0 ? [i] : p.parts.map(function(_, k) { return k; });
+    return '<section class="base">' + (p.units.length ? '<div class="mk">' + mk.map(function(k) { return '<i class="c' + k + '"></i>'; }).join('') + '</div>' : '') +
+      '<h3>' + esc(b.name) + '</h3>' + (b.caption ? '<p class="cap">' + esc(b.caption) + '</p>' : '') +
+      '<img width="' + b.size[0] + '" height="' + b.size[1] + '" src="bases/' + stem + '.png" alt="' + esc(b.name) + 'の譜面">' +
+      b.videos.map(function(v) {
+        return '<a class="video-link" data-title="' + esc(b.name + (v[0] ? ' ' + v[0] : '')) + '" href="' + esc(v[1]) + '">基礎練の動画を見る' + (v[0] ? '（' + esc(v[0]) + '）' : '') + '</a> ';
+      }).join('') + '</section>';
+  }
+  function segBtn(name, val, on, text, sub) {
+    return '<button type="button" data-' + name + '="' + val + '" aria-pressed="' + on + '">' + text + (sub ? '<span>' + sub + '</span>' : '') + '</button>';
+  }
+  function detail(p) {
+    var like = DATA.phrases.filter(function(q) { return q !== p && q.parts.some(function(x) { return p.parts.indexOf(x) >= 0; }); });
+    view = 'kit'; rate = 1; unit = 0;
+    app.innerHTML = '<div class="topbar"><a class="back" href="#">← 一覧に戻る</a>' + favBtn(p) + '</div><div class="how">' +
+      '<header class="name"><p class="meta">' + meta(p) + '</p><h1 class="ttl">' + ttl(p) + '</h1></header>' + need(p) +
+      '<button type="button" class="btn go" data-down>基礎練の譜面と動画を見る</button>' +
+      '<section class="block"><h2>' + (p.units.length ? '演奏と譜面' : '演奏') + '</h2>' +
+      '<div class="stage"><div class="pick"><div class="seg" role="group" aria-label="見る演奏">' +
+      segBtn('view', 'kit', true, 'ドラムセットの演奏', 'BPM' + p.kitBpm) + segBtn('view', 'pad', false, '練習パッドの演奏', 'BPM' + p.padBpm) + '</div></div>' +
+      '<div class="yt"><div id="yt"></div></div><div class="ctl">' +
+      '<div class="speed"><p>再生の速さ</p><div class="seg" role="group" aria-label="再生の速さ">' + [1, .75, .5].map(function(r) { return segBtn('rate', r, r === 1, r + '倍'); }).join('') + '</div></div>' +
+      '</div></div>' + sheetHtml(p) + '</section>' +
+      '<section class="block" id="steps"><h2>練習する基礎練</h2><div class="bases">' + p.bases.map(function(s) { return baseCard(p, s); }).join('') + '</div></section>' +
+      (like.length ? '<section class="block"><h2>同じ基礎練を使うほかのフレーズ</h2>' + rows(like) + '</section>' : '') +
+      '<a class="btn go block" href="#">叩きたいフレーズを探す</a></div>';
+    showSheet();
+    document.title = plain(p) + 'の練習方法';
+    play(p);
+  }
+  var player = null, ready = false, timer = null, apiState = 0, waiting = null, failed = null, target = null, targetAt = 0;
+  function loadApi(fn, fail) {
+    if (apiState === 2) return fn();
+    waiting = fn; failed = fail;
+    if (apiState) return;
+    apiState = 1;
+    window.onYouTubeIframeAPIReady = function() { apiState = 2; if (waiting) waiting(); waiting = null; };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = function() { apiState = 0; waiting = null; s.remove(); if (failed) failed(); };
+    document.head.appendChild(s);
+  }
+  function stop() {
+    clearInterval(timer);
+    if (player && player.destroy) { try { player.destroy(); } catch (e) {} }
+    player = null; ready = false; waiting = null; target = null;
+  }
+  function seek(t) { target = t; targetAt = Date.now(); player.seekTo(t, true); }
+  function tick() {
+    var p = current;
+    if (!p || !ready || !player.getCurrentTime) return;
+    var st = player.getPlayerState(), t = player.getCurrentTime(), s = p.seg[view];
+    if (target !== null) {
+      if (Math.abs(t - target) > 1 && Date.now() - targetAt < 4000) return;
+      target = null;
+    }
+    if (st === YT.PlayerState.ENDED || (st === YT.PlayerState.PLAYING && (t > s[1] - .12 || t < s[0] - 1.2))) { seek(s[0]); t = s[0]; }
+    if (view === 'kit' && p.units.length) {
+      var n = unitAt(p, t);
+      if (n !== unit) { unit = n; showSheet(); }
+    }
+  }
+  function play(p) {
+    loadApi(function() {
+      if (current !== p) return;
+      player = new YT.Player('yt', {
+        host: 'https://www.youtube-nocookie.com', videoId: p.video, width: '100%', height: '100%',
+        playerVars: {autoplay: 1, playsinline: 1, rel: 0, start: Math.floor(p.seg[view][0]), origin: location.origin},
+        events: {
+          onReady: function(ev) {
+            if (ev.target !== player) return;
+            ready = true;
+            player.getIframe().title = plain(p) + 'の動画';
+            player.setPlaybackRate(rate);
+            seek(view === 'kit' && unit ? p.units[unit].jump : p.seg[view][0]);
+            player.playVideo();
+            timer = setInterval(tick, 50);
+          }
+        }
+      });
+    });
+  }
+  function press(btn) {
+    btn.parentNode.querySelectorAll('button').forEach(function(b) { b.setAttribute('aria-pressed', b === btn); });
+  }
+  function go(t) { if (ready) { seek(t); player.playVideo(); } }
+  home.addEventListener('click', function(ev) {
+    var b = ev.target.closest('[data-play]');
+    if (b) tap(b);
+  });
+  $('tofav').addEventListener('click', function() { scrollTo(0, 0); });
+  document.addEventListener('click', function(ev) {
+    var b = ev.target.closest('[data-fav]');
+    if (b) flip(P[b.dataset.fav], 'list' in b.dataset);
+  });
+  app.addEventListener('click', function(ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    if ('down' in b.dataset) {
+      scrollTo(0, $('steps').getBoundingClientRect().top + scrollY - 12);
+    } else if (b.dataset.view) {
+      view = b.dataset.view; unit = 0; press(b); showSheet(); go(current.seg[view][0]);
+    } else if (b.dataset.unit) {
+      unit = +b.dataset.unit; showSheet(); go(current.units[unit].jump);
+    } else if (b.dataset.rate) {
+      rate = +b.dataset.rate; press(b);
+      if (ready) player.setPlaybackRate(rate);
+    }
+  });
+  document.addEventListener('click', function(ev) {
+    if (ev.target.closest('a.video-link') && ready) player.pauseVideo();
+  }, true);
+  var shown = null, spot = {};
+  function mark() {
+    var at = {y: scrollY};
+    if (!current && $('favs').getBoundingClientRect().top < 0) {
+      at.el = [].filter.call(home.querySelectorAll('.card'), function(c) { return c.getBoundingClientRect().bottom > 0; })[0];
+      if (at.el) at.top = at.el.getBoundingClientRect().top;
+    }
+    return at;
+  }
+  function restore(at) {
+    scrollTo(0, !at ? 0 : at.el ? at.el.getBoundingClientRect().top + scrollY - at.top : at.y);
+  }
+  function move(hash) {
+    spot[shown] = mark();
+    history.pushState({from: shown}, '', hash === '#' ? location.pathname : hash);
+    route(false);
+  }
+  document.addEventListener('click', function(ev) {
+    var a = ev.target.closest('a[href^="#"]');
+    if (!a || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    var to = a.getAttribute('href');
+    if (to === '#' && history.state && history.state.from === '') history.back(); else move(to);
+  });
+  function route(back) {
+    var h = location.hash.slice(1), p = P[h];
+    if (!p) h = '';
+    if (h === shown) return;
+    if (back) spot[shown] = mark();
+    stop(); quiet();
+    current = p || null; shown = h;
+    home.hidden = !!p; app.hidden = !p;
+    $('wrap').classList.toggle('wide', !p);
+    if (p) detail(p); else { app.innerHTML = ''; document.title = '叩きたいフレーズを探す'; }
+    listed = kept.slice(); favs();
+    restore(back || !p ? spot[h] : null);
+  }
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  addEventListener('popstate', function() { route(true); });
+  build();
+  route(false);
+})();
+</script>
+</body>
+</html>
