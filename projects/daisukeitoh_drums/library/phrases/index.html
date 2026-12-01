@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://i.ytimg.com">
 <title>叩きたいフレーズを探す</title>
 <style>
   :root{
@@ -50,8 +51,9 @@
   .favs a span{display:block;}
   .favs .ttl{font-size:15px;font-weight:700;line-height:1.4;}
   .see{font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+  #home{position:relative;}
   .kind{margin-top:22px;}
-  .kind>h2{position:sticky;top:0;z-index:2;margin:0 -16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:18px;font-weight:900;}
+  .kind>h2{margin:0 -16px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:18px;font-weight:900;}
   .kind>.txt{margin:8px 0 12px;font-size:14px;color:var(--sub);}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px;}
   .card{display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:14px;background:var(--panel);overflow:hidden;}
@@ -59,12 +61,16 @@
   .say h3{font-size:19px;font-weight:900;}
   .say .txt{margin-top:4px;}
   .screen{position:relative;aspect-ratio:4/5;background:#000;overflow:hidden;}
-  .poster{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0;border:0;background:#000;}
+  .poster{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#000;}
   .poster img{width:100%;height:100%;object-fit:cover;}
-  .mini,.mini iframe,.mini>div{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;}
-  .watch{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:92%;min-height:48px;padding:0 20px;border-radius:24px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;}
-  .watch svg{width:17px;height:17px;}
-  .poster:focus-visible{outline-offset:-4px;outline-color:#fff;}
+  .tri{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgb(18 23 28/.78);color:#fff;}
+  .tri svg{width:28px;height:28px;margin-left:3px;}
+  .watch{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:92%;padding:11px 20px;border-radius:24px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;}
+  .watch:empty{display:none;}
+  .screen:focus-within{outline:3px solid var(--p1);}
+  .film{position:absolute;z-index:1;overflow:hidden;background:#000;visibility:hidden;}
+  .film.on{visibility:visible;}
+  .film iframe,.film>div{display:block;width:100%;height:100%;border:0;}
   .acts{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 8px 12px 12px;}
   .tofav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;min-height:48px;padding:0 20px;border:2px solid #fff;border-radius:26px;background:var(--p0);color:#fff;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgb(18 23 28/.35);}
   .tofav .heart{width:18px;height:18px;fill:currentColor;}
@@ -253,12 +259,19 @@
     toFav();
   }
   function toFav() {
-    $('tofav').hidden = !!current || !kept.length || favsInView;
-    $('tofav').innerHTML = HEART + 'お気に入りを見る（' + kept.length + '）';
+    var b = $('tofav');
+    b.innerHTML = HEART + 'お気に入りを見る（' + kept.length + '）';
+    b.hidden = !!current || !kept.length || favsInView;
+    if (b.hidden) return;
+    var r = b.getBoundingClientRect();
+    b.hidden = pool.some(function(o) {
+      var f = o.box.getBoundingClientRect();
+      return o.on && f.bottom > r.top && f.top < r.bottom && f.right > r.left && f.left < r.right;
+    });
   }
   function card(p) {
-    return '<article class="card"><div class="say"><h3 class="ttl">' + ttl(p) + '</h3><p class="meta">BPM' + p.kitBpm + '</p><p class="txt">' + esc(p.text) + '</p></div>' +
-      '<div class="screen"><button type="button" class="poster" data-play="' + p.id + '"><img src="posters/' + p.id + '.jpg" alt="" loading="lazy" decoding="async"><span class="watch"></span></button></div>' +
+    return '<article class="card"><div class="say"><h3 class="ttl">' + ttl(p) + '</h3><p class="meta">BPM' + p.kitBpm + '　演奏' + sec(p) + '</p><p class="txt">' + esc(p.text) + '</p></div>' +
+      '<div class="screen"><button type="button" class="poster" data-play="' + p.id + '" aria-label="' + esc(plain(p)) + 'の演奏を見る"><img src="https://i.ytimg.com/vi/' + p.video + '/sddefault.jpg" alt="" loading="lazy" decoding="async"><span class="tri">' + PLAY + '</span><span class="watch" role="status"></span></button></div>' +
       '<div class="acts"><a class="btn go" href="#' + p.id + '" aria-label="' + esc(plain(p)) + 'の練習方法を見る">練習方法を見る</a>' + favBtn(p) + '</div></article>';
   }
   function build() {
@@ -268,65 +281,140 @@
         return '<section class="kind"><h2>' + g[0] + '</h2><p class="txt">' + g[1] + '</p><div class="cards">' +
           DATA.phrases.filter(function(p) { return p.genre === g[0]; }).map(card).join('') + '</div></section>';
       }).join('');
-    home.querySelectorAll('.poster').forEach(function(b) { label(b, '演奏を見る'); });
+    home.appendChild(layer);
     favs();
     new IntersectionObserver(function(list) {
       favsInView = list[list.length - 1].isIntersecting;
       toFav();
     }).observe($('favs'));
   }
-  var mini = null, miniReady = false, miniTimer = 0, btn = null;
-  var away = new IntersectionObserver(function(list) {
-    if (miniReady && !list[list.length - 1].isIntersecting) mini.pauseVideo();
-  });
-  function label(b, word) {
-    var p = P[b.dataset.play];
-    b.querySelector('.watch').innerHTML = (word === '読み込み中' ? '' : PLAY) + word + (word === '演奏を見る' ? '（' + sec(p) + '）' : '');
-    b.setAttribute('aria-label', plain(p) + '　' + word);
+  var layer = document.createElement('div'), pool = [], idle = 0;
+  function of(b) { return pool.filter(function(o) { return o.b === b; })[0]; }
+  function near(b, room) {
+    var r = b.getBoundingClientRect();
+    return r.bottom > -room && r.top < innerHeight + room;
   }
-  function tap(b) {
-    if (btn === b) return;
-    quiet();
-    var p = P[b.dataset.play], box = document.createElement('div');
-    btn = b;
-    label(b, '読み込み中');
-    box.className = 'mini';
-    box.appendChild(document.createElement('div'));
-    b.parentNode.appendChild(box);
-    away.observe(b.parentNode);
-    function fail() { if (btn === b) quiet('読み込めませんでした。再試行'); }
-    loadApi(function() {
-      if (btn !== b) return;
-      var me = mini = new YT.Player(box.firstChild, {
-        host: 'https://www.youtube-nocookie.com', videoId: p.video, width: '100%', height: '100%',
-        playerVars: {playsinline: 1, rel: 0, start: Math.floor(p.clip[0]), end: Math.ceil(p.clip[1]), origin: location.origin},
-        events: {
-          onReady: function() {
-            if (me !== mini) return;
-            miniReady = true;
-            me.getIframe().title = plain(p) + 'の動画';
-            b.hidden = true;
-            me.seekTo(p.clip[0], true);
-            me.playVideo();
-            miniTimer = setInterval(function() {
-              if (me.getPlayerState() === YT.PlayerState.ENDED || me.getCurrentTime() > p.clip[1] - .12) quiet('もう一度見る');
+  function playing(o) { return o.on && [-1, 1, 3].indexOf(o.state) >= 0; }
+  function note(b, word) { b.querySelector('.watch').textContent = word || ''; }
+  function place(o) {
+    var r = o.b.getBoundingClientRect(), h = home.getBoundingClientRect(), s = o.box.style;
+    s.left = r.left - h.left + 'px'; s.top = r.top - h.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
+  }
+  function drop(o) {
+    clearInterval(o.tick); clearTimeout(o.wait);
+    away.unobserve(o.box);
+    note(o.b);
+    pool.splice(pool.indexOf(o), 1);
+    try { o.yt.destroy(); } catch (e) {}
+    o.box.remove();
+  }
+  function watch(o) {
+    clearTimeout(o.wait);
+    o.wait = setTimeout(function() {
+      var b = o.b, asked = o.play;
+      drop(o);
+      if (asked) note(b, '読み込めませんでした。再試行');
+    }, 20000);
+  }
+  function show(o) {
+    clearTimeout(o.wait);
+    o.on = true;
+    o.box.classList.add('on');
+    note(o.b);
+    toFav();
+    if (o.play) { o.play = false; o.yt.playVideo(); }
+  }
+  function cue(o) {
+    var p = P[o.b.dataset.play];
+    clearInterval(o.tick);
+    if (!o.ready) return;
+    if (o.video !== p.video) {
+      o.on = false; o.video = p.video;
+      o.box.classList.remove('on');
+      watch(o);
+    }
+    o.state = 5;
+    o.yt.getIframe().title = plain(p) + 'の動画';
+    o.yt.cueVideoById({videoId: p.video, startSeconds: p.clip[0], endSeconds: p.clip[1]});
+  }
+  function finish(o) { cue(o); later(); }
+  function make(b) {
+    var p = P[b.dataset.play], o = {b: b, box: document.createElement('div'), on: false, state: -1};
+    o.box.className = 'film';
+    o.box.appendChild(document.createElement('div'));
+    layer.appendChild(o.box);
+    place(o);
+    pool.push(o);
+    away.observe(o.box);
+    watch(o);
+    o.yt = new YT.Player(o.box.firstChild, {
+      host: 'https://www.youtube-nocookie.com', videoId: p.video, width: '100%', height: '100%',
+      playerVars: {playsinline: 1, rel: 0, origin: location.origin},
+      events: {
+        onReady: function() { o.ready = true; cue(o); },
+        onStateChange: function(ev) {
+          if (pool.indexOf(o) < 0) return;
+          o.state = ev.data;
+          clearInterval(o.tick);
+          if (!o.on) {
+            if (o.state === 5 && o.yt.getVideoUrl().indexOf(o.video) >= 0) show(o);
+          } else if (o.state === 1) {
+            pool.forEach(function(x) { if (x !== o && playing(x)) cue(x); });
+            o.tick = setInterval(function() {
+              if (o.yt.getCurrentTime() > P[o.b.dataset.play].clip[1] - .12) finish(o);
             }, 100);
-          },
-          onError: function() { if (me === mini) fail(); }
-        }
-      });
-    }, fail);
+          } else if (o.state === 0) finish(o);
+        },
+        onError: function() { if (o.ready && pool.indexOf(o) >= 0) { o.play = false; show(o); } }
+      }
+    });
   }
-  function quiet(word) {
-    clearInterval(miniTimer);
-    if (!btn) return;
-    var b = btn, m = mini;
-    mini = btn = null; miniReady = false; waiting = null;
-    away.unobserve(b.parentNode);
-    if (m && m.destroy) { try { m.destroy(); } catch (e) {} }
-    b.parentNode.querySelector('.mini').remove();
-    b.hidden = false;
-    label(b, word || '演奏を見る');
+  function assign(first) {
+    var n = getComputedStyle(home.querySelector('.cards')).gridTemplateColumns.split(' ').length, mid = innerHeight / 2;
+    function gap(b) { var r = b.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); }
+    var want = [].filter.call(home.querySelectorAll('.poster'), function(b) { return near(b, 300); })
+      .map(function(b) { return {b: b, rank: b === first ? -2 : pool.some(function(o) { return o.b === b && playing(o) && near(b, 0); }) ? -1 : Math.round(gap(b))}; })
+      .sort(function(x, y) { return x.rank - y.rank; }).slice(0, n).map(function(x) { return x.b; });
+    var free = pool.filter(function(o) { return want.indexOf(o.b) < 0; });
+    while (pool.length > n && free.length) drop(free.pop());
+    want.forEach(function(b) {
+      if (of(b)) return;
+      var o = free.shift();
+      if (!o) return make(b);
+      note(o.b);
+      o.b = b; o.play = false;
+      place(o);
+      cue(o);
+    });
+    toFav();
+  }
+  function settle(first) {
+    clearTimeout(idle);
+    if (current) return;
+    loadApi(function() {
+      if (current) return;
+      assign(first);
+      var o = first && of(first);
+      if (!o) return;
+      if (o.on) return o.yt.playVideo();
+      o.play = true;
+      note(first, '読み込み中');
+    }, function() { if (first) note(first, '読み込めませんでした。再試行'); });
+  }
+  function later() { clearTimeout(idle); idle = setTimeout(settle, 250); }
+  var away = new IntersectionObserver(function(list) {
+    list.forEach(function(e) {
+      var o = pool.filter(function(x) { return x.box === e.target; })[0];
+      if (o && !e.isIntersecting && playing(o)) o.yt.pauseVideo();
+    });
+  });
+  function quiet() {
+    clearTimeout(idle);
+    pool.forEach(function(o) {
+      o.play = false;
+      note(o.b);
+      if (o.on && o.state !== 5) cue(o);
+    });
   }
   function need(p) {
     return '<div class="need"><small>練習する基礎練</small><ul>' + p.bases.map(function(b) { return '<li>' + esc(BASES[b].name) + '</li>'; }).join('') + '</ul></div>';
@@ -460,8 +548,18 @@
   function go(t) { if (ready) { seek(t); player.playVideo(); } }
   home.addEventListener('click', function(ev) {
     var b = ev.target.closest('[data-play]');
-    if (b) tap(b);
+    if (b) settle(b);
   });
+  home.addEventListener('load', function(ev) {
+    var i = ev.target;
+    if (i.naturalWidth === 120 && /sddefault/.test(i.src)) i.src = i.src.replace('sddefault', 'hqdefault');
+  }, true);
+  addEventListener('scroll', function() { if (!current) { toFav(); later(); } }, {passive: true});
+  new ResizeObserver(function() {
+    if (current) return;
+    pool.forEach(place);
+    later();
+  }).observe(home);
   $('tofav').addEventListener('click', function() { scrollTo(0, 0); });
   document.addEventListener('click', function(ev) {
     var b = ev.target.closest('[data-fav]');
@@ -520,6 +618,7 @@
     if (p) detail(p); else { app.innerHTML = ''; document.title = '叩きたいフレーズを探す'; }
     listed = kept.slice(); favs();
     restore(back || !p ? spot[h] : null);
+    if (!p) { pool.forEach(place); settle(); }
   }
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   addEventListener('popstate', function() { route(true); });
