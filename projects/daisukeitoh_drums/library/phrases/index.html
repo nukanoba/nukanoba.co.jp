@@ -71,6 +71,7 @@
   .film{position:absolute;z-index:1;overflow:hidden;background:#000;visibility:hidden;}
   .film.on{visibility:visible;}
   .film iframe,.film>div{display:block;width:100%;height:100%;border:0;}
+  .film iframe{transform:translateZ(0);}
   .acts{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 8px 12px 12px;}
   .tofav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;min-height:48px;padding:0 20px;border:2px solid #fff;border-radius:26px;background:var(--p0);color:#fff;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgb(18 23 28/.35);}
   .tofav .heart{width:18px;height:18px;fill:currentColor;}
